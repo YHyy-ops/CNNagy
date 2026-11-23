@@ -1,0 +1,13 @@
+# Build outputs and backups (do not commit proprietary Antigravity files)
+dist_out/
+work_app/
+*.asar
+*.asar.bak
+*.bak
+untranslated-ui*.json
+
+# Node / OS / Editor
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

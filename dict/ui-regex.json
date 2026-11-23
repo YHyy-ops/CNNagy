@@ -1,0 +1,212 @@
+[
+  {
+    "pattern": "^1\\s+agent\\s+running$",
+    "replace": "1 个智能体运行中"
+  },
+  {
+    "pattern": "^(\\d+)\\s+agents\\s+running$",
+    "replace": "$1 个智能体运行中"
+  },
+  {
+    "pattern": "^(\\d+)\\s+files?\\s+changed$",
+    "replace": "已更改 $1 个文件"
+  },
+  {
+    "pattern": "^(\\d+)\\s+subagents?$",
+    "replace": "$1 个子智能体"
+  },
+  {
+    "pattern": "^(\\d+)\\s+tasks?$",
+    "replace": "$1 个任务"
+  },
+  {
+    "pattern": "^(\\d+)\\s+artifacts?$",
+    "replace": "$1 个工件"
+  },
+  {
+    "pattern": "^(\\d+)\\s+terminals?$",
+    "replace": "$1 个终端"
+  },
+  {
+    "pattern": "^Show\\s+(\\d+)\\s+more$",
+    "replace": "展开其余 $1 项"
+  },
+  {
+    "pattern": "^Hide\\s+(\\d+)\\s+items?$",
+    "replace": "收起 $1 项"
+  },
+  {
+    "pattern": "^Just now$",
+    "replace": "刚刚"
+  },
+  {
+    "pattern": "^(\\d+)s\\s+ago$",
+    "replace": "$1 秒前"
+  },
+  {
+    "pattern": "^(\\d+)m\\s+ago$",
+    "replace": "$1 分钟前"
+  },
+  {
+    "pattern": "^(\\d+)h\\s+ago$",
+    "replace": "$1 小时前"
+  },
+  {
+    "pattern": "^(\\d+)d\\s+ago$",
+    "replace": "$1 天前"
+  },
+  {
+    "pattern": "^(\\d+)\\s+seconds?\\s+ago$",
+    "replace": "$1 秒前"
+  },
+  {
+    "pattern": "^(\\d+)\\s+minutes?\\s+ago$",
+    "replace": "$1 分钟前"
+  },
+  {
+    "pattern": "^(\\d+)\\s+hours?\\s+ago$",
+    "replace": "$1 小时前"
+  },
+  {
+    "pattern": "^(\\d+)\\s+days?\\s+ago$",
+    "replace": "$1 天前"
+  },
+  {
+    "pattern": "^Version\\s+([\\d.a-zA-Z-]+)$",
+    "replace": "版本 $1"
+  },
+  {
+    "pattern": "^Thinking for\\s+(\\d+)s$",
+    "replace": "已思考 $1 秒"
+  },
+  {
+    "pattern": "^Thought for\\s+(\\d+)\\s+seconds?$",
+    "replace": "已思考 $1 秒"
+  },
+  {
+    "pattern": "^Worked for\\s+(\\d+)s$",
+    "replace": "已运行 $1 秒"
+  },
+  {
+    "pattern": "^Worked for\\s+(\\d+)m$",
+    "replace": "已运行 $1 分钟"
+  },
+  {
+    "pattern": "^Worked for\\s+(\\d+)h$",
+    "replace": "已运行 $1 小时"
+  },
+  {
+    "pattern": "^Turn\\s+(\\d+)\\s+of\\s+(\\d+)$",
+    "replace": "第 $1 / $2 轮"
+  },
+  {
+    "pattern": "^Load older messages, showing\\s+(\\d+)\\s+of\\s+(\\d+)$",
+    "replace": "加载更早的消息（当前显示 $1 / $2 条）"
+  },
+  {
+    "pattern": "^Add shortcut for\\s+(.+)$",
+    "replace": "为「$1」添加快捷键",
+    "translateGroups": [1]
+  },
+  {
+    "pattern": "^Remove shortcut\\s+(.+?)\\s+for\\s+(.+)$",
+    "replace": "移除「$2」的快捷键 $1",
+    "translateGroups": [2]
+  },
+  {
+    "pattern": "^Shortcut\\s+(.+?)\\s+for\\s+(.+)$",
+    "replace": "「$2」的快捷键：$1",
+    "translateGroups": [2]
+  },
+  {
+    "pattern": "^Agent permissions preset selector, current:\\s*(.+)$",
+    "replace": "智能体权限预设选择器，当前：$1",
+    "translateGroups": [1]
+  },
+  {
+    "pattern": "^Select model, current:\\s*(.+)$",
+    "replace": "选择模型，当前：$1",
+    "translateGroups": [1]
+  },
+  {
+    "pattern": "^Select project, current:\\s*(.+)$",
+    "replace": "选择项目，当前：$1",
+    "translateGroups": [1]
+  },
+  {
+    "pattern": "^Good to see you,\\s*(.+?)\\.\\s*What's next\\?$",
+    "replace": "很高兴见到你，$1。接下来要做什么？"
+  },
+  {
+    "pattern": "^Hey\\s+there,\\s+what should we build today\\?$",
+    "replace": "你好，今天想一起构建什么？"
+  },
+  {
+    "pattern": "^Hey\\s+(.+?),\\s+what should we build today\\?$",
+    "replace": "你好，$1，今天想一起构建什么？"
+  },
+  {
+    "pattern": "^Send feedback as\\s+(.+)$",
+    "replace": "以 $1 的身份发送反馈"
+  },
+  {
+    "pattern": "^Your Plan:\\s*(.+)$",
+    "replace": "当前订阅方案：$1"
+  },
+  {
+    "pattern": "^(\\d+)m\\s+(\\d+)s$",
+    "replace": "$1 分 $2 秒"
+  },
+  {
+    "pattern": "^(\\d+)h\\s+(\\d+)m$",
+    "replace": "$1 小时 $2 分"
+  },
+  {
+    "pattern": "^(\\d+)/(\\d+)\\s+steps$",
+    "replace": "$1/$2 步"
+  },
+  {
+    "pattern": "^(\\d+)/(\\d+)\\s+steps\\.\\s+Show plan$",
+    "replace": "$1/$2 步 · 查看计划"
+  },
+  {
+    "pattern": "^Plan,\\s*(\\d+)\\s+of\\s+(\\d+)\\s+steps?\\s+done$",
+    "replace": "计划：已完成 $1 / $2 步"
+  },
+  {
+    "pattern": "^No more older messages,\\s*showing\\s+(\\d+)\\s+of\\s+(\\d+)$",
+    "replace": "没有更早的消息了（当前显示 $1 / $2 条）"
+  },
+  {
+    "pattern": "^Resets in\\s+(\\d+)d\\s+(\\d+)h$",
+    "replace": "将在 $1 天 $2 小时后重置"
+  },
+  {
+    "pattern": "^Resets in\\s+(\\d+)h\\s+(\\d+)m$",
+    "replace": "将在 $1 小时 $2 分钟后重置"
+  },
+  {
+    "pattern": "^Resets in\\s+(\\d+)m$",
+    "replace": "将在 $1 分钟后重置"
+  },
+  {
+    "pattern": "^Still thinking,\\s*(\\d+)\\s+seconds?$",
+    "replace": "仍在思考，已用 $1 秒"
+  },
+  {
+    "pattern": "^Worked for\\s+(\\d+)m\\s+(\\d+)s$",
+    "replace": "已运行 $1 分 $2 秒"
+  },
+  {
+    "pattern": "^Ran\\s+(\\d+)\\s+commands?$",
+    "replace": "已运行 $1 条命令"
+  },
+  {
+    "pattern": "^Edited\\s+(\\d+)\\s+files?$",
+    "replace": "已编辑 $1 个文件"
+  },
+  {
+    "pattern": "^Analyzed\\s+(\\d+)\\s+files?$",
+    "replace": "已分析 $1 个文件"
+  }
+]

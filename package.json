@@ -1,0 +1,30 @@
+{
+  "name": "antigravity-zh-cn",
+  "version": "1.0.0",
+  "description": "Chinese (Simplified) localization patcher and runtime language switcher for Google Antigravity 2.0 Desktop App",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/YHyy-ops/CNNagy#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YHyy-ops/CNNagy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/YHyy-ops/CNNagy/issues"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "install-patch": "node scripts/install.mjs",
+    "uninstall-patch": "node scripts/uninstall.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "antigravity",
+    "chinese",
+    "localization",
+    "i18n",
+    "zh-cn"
+  ]
+}
