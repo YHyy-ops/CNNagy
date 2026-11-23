@@ -87,7 +87,7 @@
   const lastTranslatedAttrMap = new WeakMap();
 
   const untranslatedCandidates = new Set();
-  const MAX_UNTRANSLATED_CACHE = 2500;
+  const MAX_UNTRANSLATED_CACHE = 5000;
 
   let currentLocale = 'zh-CN';
   let showFloatingToggle = true;
@@ -114,7 +114,7 @@
   }
 
   function looksLikeCodeOrPath(trimmed) {
-    if (!trimmed || trimmed.length > 180) {
+    if (!trimmed || trimmed.length > 420) {
       return true;
     }
     if (/^(https?:\/\/|file:\/\/|C:\\|D:\\|\/[A-Za-z0-9_.-]+|~\/|--?[A-Za-z0-9_-]+)/i.test(trimmed)) {
@@ -235,7 +235,7 @@
       return;
     }
     const trimmed = raw.trim();
-    if (!trimmed || trimmed.length < 2 || trimmed.length > 80) {
+    if (!trimmed || trimmed.length < 2 || trimmed.length > 360) {
       return;
     }
     if (!hasLatinLetters(trimmed) || /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(trimmed)) {
@@ -395,30 +395,43 @@
     }
     try {
       isApplyingDom = true;
-      if (root.nodeType === 3) {
-        processTextNode(root);
-        return;
-      }
-      if (root.nodeType === 1) {
-        processElementAttributes(root);
-        if (shouldIgnoreElement(root)) {
+      const walkSubtree = (target) => {
+        if (!target) {
           return;
         }
-      }
-
-      const walker = document.createTreeWalker(
-        root,
-        NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-        null
-      );
-      let node;
-      while ((node = walker.nextNode())) {
-        if (node.nodeType === 1) {
-          processElementAttributes(node);
-        } else if (node.nodeType === 3) {
-          processTextNode(node);
+        if (target.nodeType === 3) {
+          processTextNode(target);
+          return;
         }
-      }
+        if (target.nodeType === 1) {
+          processElementAttributes(target);
+          if (shouldIgnoreElement(target)) {
+            return;
+          }
+          if (target.shadowRoot) {
+            walkSubtree(target.shadowRoot);
+          }
+        }
+
+        const walker = document.createTreeWalker(
+          target,
+          NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+          null
+        );
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeType === 1) {
+            processElementAttributes(node);
+            if (node.shadowRoot && !shouldIgnoreElement(node)) {
+              walkSubtree(node.shadowRoot);
+            }
+          } else if (node.nodeType === 3) {
+            processTextNode(node);
+          }
+        }
+      };
+
+      walkSubtree(root);
     } catch {
       // Never allow translation errors to break the renderer
     } finally {
@@ -663,6 +676,171 @@
     scheduleFullScan();
   }
 
+  function unescapeJsString(raw) {
+    return raw
+      .replace(/\\u([0-9a-fA-F]{4})/g, (_m, hex) => String.fromCharCode(parseInt(hex, 16)))
+      .replace(/\\n/g, ' ')
+      .replace(/\\t/g, ' ')
+      .replace(/\\'/g, "'")
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, '\\');
+  }
+
+  function isLikelyUiLiteral(text) {
+    if (!text) {
+      return false;
+    }
+    const trimmed = text.trim();
+    if (trimmed.length < 2 || trimmed.length > 320) {
+      return false;
+    }
+    if (!hasLatinLetters(trimmed) || /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(trimmed)) {
+      return false;
+    }
+    if (/\S+@\S+\.\S+/.test(trimmed) || trimmed.includes('`') || trimmed.includes('${')) {
+      return false;
+    }
+    if (/<[a-zA-Z!/][^>]*>/.test(trimmed) || looksLikeCodeOrPath(trimmed)) {
+      return false;
+    }
+    // Skip CSS class lists, camelCase/snake_case identifiers, and JS expressions
+    if (/^[a-z0-9_-]+(?:\s+[a-z0-9_-]+)*$/i.test(trimmed) && (trimmed.includes('_') || (!/\s/.test(trimmed) && /[a-z][A-Z]/.test(trimmed)))) {
+      return false;
+    }
+    if (/^(?:const|let|var|for|if|else|import|export|function|return)\b/.test(trimmed)) {
+      return false;
+    }
+    if (/^(?:flex|grid|bg-|text-|border-|px-|py-|mx-|my-|w-|h-|gap-|items-|justify-)/.test(trimmed)) {
+      return false;
+    }
+    // Skip thinking-effort labels and model names per user preference
+    if (/^(?:High|Low|Medium|Extra High)$/i.test(trimmed)) {
+      return false;
+    }
+    if (/^(?:Gemini|Claude|GPT-)\s*[A-Za-z0-9.()-]*/.test(trimmed) && trimmed.length < 40) {
+      return false;
+    }
+    // Must start with uppercase letter or "% " and be either a multi-word phrase or clean capitalized word
+    if (!/^(?:[A-Z]|%\s+[A-Za-z])/.test(trimmed)) {
+      return false;
+    }
+    if (!/\s/.test(trimmed) && !/^[A-Z][a-z]{2,24}$/.test(trimmed)) {
+      return false;
+    }
+    if (matchDict(trimmed)) {
+      return false;
+    }
+    return true;
+  }
+
+  async function deepScanLoadedScripts() {
+    const origin = window.location.origin;
+    const queue = [];
+    const seenUrls = new Set();
+
+    const addUrl = (rawUrl) => {
+      if (!rawUrl || typeof rawUrl !== 'string') {
+        return;
+      }
+      try {
+        const resolved = new URL(rawUrl, window.location.href);
+        if (resolved.origin !== origin) {
+          return;
+        }
+        if (!/\.(?:m?js)(?:$|\?)/i.test(resolved.pathname)) {
+          return;
+        }
+        const href = resolved.href;
+        if (!seenUrls.has(href)) {
+          seenUrls.add(href);
+          queue.push(href);
+        }
+      } catch {
+        // ignore invalid URLs
+      }
+    };
+
+    try {
+      for (const el of document.querySelectorAll('script[src]')) {
+        addUrl(el.getAttribute('src'));
+      }
+    } catch {
+      // ignore
+    }
+
+    try {
+      if (typeof window.performance?.getEntriesByType === 'function') {
+        for (const entry of window.performance.getEntriesByType('resource')) {
+          addUrl(entry && entry.name);
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    const UI_PROP_RE =
+      /(?:children|label|title|description|placeholder|ariaLabel|"aria-label"|'aria-label'|tooltip|heading|subtitle|message|detail|buttonText|confirmText|cancelText|emptyText|helperText)\s*:\s*(?:"((?:[^"\\\r\n]|\\.){2,320})"|'((?:[^'\\\r\n]|\\.){2,320})')/g;
+    const CHUNK_REF_RE = /["'](\.?\/?assets\/[A-Za-z0-9._/-]+\.m?js)["']/g;
+
+    const MAX_SCRIPTS = 60;
+    const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+    let totalBytes = 0;
+    let scriptCount = 0;
+    const found = new Set(untranslatedCandidates);
+
+    while (queue.length > 0 && scriptCount < MAX_SCRIPTS && totalBytes < MAX_TOTAL_BYTES) {
+      const url = queue.shift();
+      let code = '';
+      try {
+        const resp = await window.fetch(url, { credentials: 'same-origin' });
+        if (!resp || !resp.ok) {
+          continue;
+        }
+        code = await resp.text();
+      } catch {
+        continue;
+      }
+      if (!code) {
+        continue;
+      }
+      scriptCount += 1;
+      totalBytes += code.length;
+
+      CHUNK_REF_RE.lastIndex = 0;
+      let chunkMatch;
+      while ((chunkMatch = CHUNK_REF_RE.exec(code)) !== null) {
+        if (seenUrls.size < MAX_SCRIPTS * 2) {
+          addUrl(chunkMatch[1]);
+        }
+      }
+
+      UI_PROP_RE.lastIndex = 0;
+      let match;
+      while ((match = UI_PROP_RE.exec(code)) !== null) {
+        const rawLit = match[1] !== undefined ? match[1] : match[2];
+        if (!rawLit) {
+          continue;
+        }
+        const decoded = unescapeJsString(rawLit).replace(/\s+/g, ' ').trim();
+        if (isLikelyUiLiteral(decoded)) {
+          found.add(decoded);
+        }
+      }
+    }
+
+    // Remove anything already matched in case untranslatedCandidates had stale items
+    const finalItems = [];
+    for (const item of found) {
+      if (!matchDict(item) && !/^(?:High|Low|Medium|Extra High)$/i.test(item)) {
+        finalItems.push(item);
+      }
+    }
+    return {
+      items: finalItems.sort((a, b) => a.localeCompare(b)),
+      scriptCount,
+    };
+  }
+
   function boot() {
     ipcRenderer.on('agy-i18n:state-changed', (_event, payload) => {
       if (!payload) return;
@@ -672,10 +850,34 @@
     });
 
     ipcRenderer.on('agy-i18n:collect-untranslated', (_event, requestId) => {
+      if (document.body) {
+        scanSubtree(document.body);
+      }
       ipcRenderer.send('agy-i18n:untranslated-reply', {
         requestId,
         items: Array.from(untranslatedCandidates),
       });
+    });
+
+    ipcRenderer.on('agy-i18n:deep-scan-scripts', (_event, requestId) => {
+      if (document.body) {
+        scanSubtree(document.body);
+      }
+      void deepScanLoadedScripts()
+        .then((res) => {
+          ipcRenderer.send('agy-i18n:deep-scan-reply', {
+            requestId,
+            items: res.items,
+            scriptCount: res.scriptCount,
+          });
+        })
+        .catch(() => {
+          ipcRenderer.send('agy-i18n:deep-scan-reply', {
+            requestId,
+            items: Array.from(untranslatedCandidates),
+            scriptCount: 0,
+          });
+        });
     });
 
     const initNow = () => {

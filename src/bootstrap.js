@@ -119,6 +119,13 @@ function buildLanguageSubmenuTemplate() {
           void runtime.exportUntranslatedStrings();
         },
       },
+      {
+        id: 'agy-i18n-deep-scan',
+        label: zh ? '深度扫描前端脚本提取全部未译词条...' : 'Deep Scan Loaded Scripts for All UI Strings...',
+        click: () => {
+          void runtime.exportDeepScanStrings();
+        },
+      },
     ],
   };
 }
@@ -141,6 +148,12 @@ function buildI18nTrayItemsTemplate() {
       label: zh ? '导出未翻译词条...' : 'Export Untranslated UI Strings...',
       click: () => {
         void runtime.exportUntranslatedStrings();
+      },
+    },
+    {
+      label: zh ? '深度扫描前端脚本提取全部未译词条...' : 'Deep Scan Loaded Scripts for All UI Strings...',
+      click: () => {
+        void runtime.exportDeepScanStrings();
       },
     },
   ];

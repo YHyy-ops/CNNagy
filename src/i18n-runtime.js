@@ -27,6 +27,7 @@ let trayRefreshFn = null;
 let ipcRegistered = false;
 const subscribedWebContents = new Set();
 const pendingCollections = new Map();
+const pendingDeepScans = new Map();
 
 function getConfigPath() {
   return path.join(app.getPath('userData'), 'i18n-config.json');
@@ -295,6 +296,105 @@ async function exportUntranslatedStrings(parentWin) {
   return saveResult.filePath;
 }
 
+async function deepScanFromRenderers() {
+  const live = Array.from(subscribedWebContents).filter((wc) => wc && !wc.isDestroyed());
+  if (live.length === 0) {
+    return { items: [], scriptCount: 0 };
+  }
+  const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const collected = new Set();
+  let totalScripts = 0;
+
+  return new Promise((resolve) => {
+    let remaining = live.length;
+    const finish = () => {
+      pendingDeepScans.delete(requestId);
+      resolve({
+        items: Array.from(collected).sort((a, b) => a.localeCompare(b)),
+        scriptCount: totalScripts,
+      });
+    };
+    const timer = setTimeout(finish, 8000);
+
+    pendingDeepScans.set(requestId, (payload) => {
+      const items = payload && Array.isArray(payload.items) ? payload.items : [];
+      for (const item of items) {
+        if (typeof item === 'string' && item.trim()) {
+          collected.add(item.trim());
+        }
+      }
+      if (payload && typeof payload.scriptCount === 'number') {
+        totalScripts = Math.max(totalScripts, payload.scriptCount);
+      }
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearTimeout(timer);
+        finish();
+      }
+    });
+
+    for (const wc of live) {
+      try {
+        wc.send('agy-i18n:deep-scan-scripts', requestId);
+      } catch {
+        remaining -= 1;
+      }
+    }
+    if (remaining <= 0) {
+      clearTimeout(timer);
+      finish();
+    }
+  });
+}
+
+async function exportDeepScanStrings(parentWin) {
+  const { items, scriptCount } = await deepScanFromRenderers();
+  const win = parentWin && !parentWin.isDestroyed?.() ? parentWin : BrowserWindow.getFocusedWindow();
+
+  if (items.length === 0) {
+    await dialog.showMessageBox(
+      win || undefined,
+      {
+        type: 'info',
+        title: isChinese() ? '深度脚本扫描' : 'Deep Script Scan',
+        message: isChinese()
+          ? `已扫描 ${scriptCount} 个前端脚本，未发现可补充的未翻译 UI 词条。`
+          : `Scanned ${scriptCount} scripts; no additional untranslated UI strings found.`,
+        buttons: [isChinese() ? '确定' : 'OK'],
+      }
+    );
+    return null;
+  }
+
+  const templateObj = {};
+  for (const text of items) {
+    templateObj[text] = '';
+  }
+
+  const defaultDir = app.getPath('desktop') || app.getPath('documents');
+  const saveResult = await dialog.showSaveDialog(win || undefined, {
+    title: isChinese() ? '导出深度扫描词条 JSON' : 'Export Deep-Scanned UI Strings',
+    defaultPath: path.join(defaultDir, 'antigravity-deep-scan-untranslated.json'),
+    filters: [{ name: 'JSON', extensions: ['json'] }],
+  });
+
+  if (saveResult.canceled || !saveResult.filePath) {
+    return null;
+  }
+
+  fs.writeFileSync(saveResult.filePath, JSON.stringify(templateObj, null, 2), 'utf8');
+  await dialog.showMessageBox(win || undefined, {
+    type: 'info',
+    title: isChinese() ? '深度扫描导出成功' : 'Deep Scan Export Complete',
+    message: isChinese()
+      ? `已扫描 ${scriptCount} 个前端脚本，共导出 ${items.length} 条待翻译词条。`
+      : `Scanned ${scriptCount} scripts and exported ${items.length} candidate UI strings.`,
+    detail: saveResult.filePath,
+    buttons: [isChinese() ? '确定' : 'OK'],
+  });
+  return saveResult.filePath;
+}
+
 function showPillContextMenu(sender) {
   const win = BrowserWindow.fromWebContents(sender) || BrowserWindow.getFocusedWindow();
   const zh = isChinese();
@@ -308,6 +408,12 @@ function showPillContextMenu(sender) {
       label: zh ? '导出未翻译词条...' : 'Export Untranslated UI Strings...',
       click: () => {
         void exportUntranslatedStrings(win);
+      },
+    },
+    {
+      label: zh ? '深度扫描前端脚本提取全部未译词条...' : 'Deep Scan Loaded Scripts for All UI Strings...',
+      click: () => {
+        void exportDeepScanStrings(win);
       },
     },
     {
@@ -356,6 +462,16 @@ function registerIpcHandlers() {
       cb(payload.items);
     }
   });
+
+  ipcMain.on('agy-i18n:deep-scan-reply', (_event, payload) => {
+    if (!payload || typeof payload.requestId !== 'string') {
+      return;
+    }
+    const cb = pendingDeepScans.get(payload.requestId);
+    if (cb) {
+      cb(payload);
+    }
+  });
 }
 
 module.exports = {
@@ -373,4 +489,5 @@ module.exports = {
   registerTrayRefresh,
   registerIpcHandlers,
   exportUntranslatedStrings,
+  exportDeepScanStrings,
 };
