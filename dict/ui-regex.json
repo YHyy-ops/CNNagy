@@ -150,7 +150,7 @@
     "replace": "以 $1 的身份发送反馈"
   },
   {
-    "pattern": "^Your Plan:\\s*(.+)$",
+    "pattern": "^Your [Pp]lan:\\s*(.+)$",
     "replace": "当前订阅方案：$1"
   },
   {
@@ -256,5 +256,26 @@
   {
     "pattern": "^Don't show this for\\s+(\\d+)\\s+days?$",
     "replace": "$1 天内不再显示"
+  },
+  {
+    "pattern": "^In\\s+(\\d+)\\s+hours?$",
+    "replace": "$1 小时后"
+  },
+  {
+    "pattern": "^Show\\s+(\\d+)\\s+breakdowns?$",
+    "replace": "显示 $1 项明细"
+  },
+  {
+    "pattern": "^Skills:\\s*([\\d,]+)\\s+tokens?$",
+    "replace": "技能：$1 令牌"
+  },
+  {
+    "pattern": "^Use\\s+(\\d+)\\s+banked\\s+resets?\\?$",
+    "replace": "使用 $1 次已存重置额度？"
+  },
+  {
+    "pattern": "^Where the agent runs, current:\\s*(.+)$",
+    "replace": "智能体运行位置，当前：$1",
+    "translateGroups": [1]
   }
 ]
